@@ -1,7 +1,31 @@
 # components.py
+class Block(nn.Module):
+    def __init__(self, channel:int, context_window:int, head_size:int, head_count:int, ffn_dimension:int, dropout:float=0):
+        super().__init__()
+        self.multihead_attention = MultiHeadAttention(channel, context_window, head_size, head_count, dropout)
+        self.feed_forward = FeedForward(channel, ffn_dimension, dropout)
+        self.layer_norm1 = nn.LayerNorm(channel)
+        self.layer_norm2 = nn.LayerNorm(channel)
+
+    def forward(self, X):
+        """
+            t1 = LayerNorm(X)
+            t2 = MultiHeadAttention(t1)
+            t3 = t2 + X
+            t4 = LayerNorm(t3)
+            t5 = FeedForward(t4)
+            t6 = t5 + t3
+        """
+        t2 = X + self.multihead_attention(self.layer_norm1(X))
+        t6 = t2 + self.layer_norm2(self.feed_forward(X))
+        return t6
+        
+        
+
 class MultiHeadAttention(nn.Module):
     def __init__ (self, channel:int, context_window:int, head_size:int, head_count:int, dropout:float=0):
-        self.heads = nn.ModuleList([nn.Head for _ in range(head_count)])
+        super().__init__()
+        self.heads = nn.ModuleList([Head(channel, head_size, context_window, dropout) for _ in range(head_count)])
         self.project = nn.Linear(head_size * head_count, channel)
         self.dropout = nn.Dropout(dropout)
     def forward(self, X):
@@ -14,12 +38,12 @@ class MultiHeadAttention(nn.Module):
 class FeedForward(nn.Module):
     def __init__(self, channel:int, ffn_dimension:int, dropout:float=0) -> None:
         super().__init__()
-        self.net = nn.Sequential([
+        self.net = nn.Sequential(
             nn.Linear(channel, ffn_dimension),
             nn.ReLU(),
             nn.Linear(ffn_dimension, channel),
-            nn.Dropout(dropout),
-        ])
+            nn.Dropout(dropout)
+            )
     
     def forward(self, X):
         return self.net(X)
