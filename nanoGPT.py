@@ -1,6 +1,4 @@
 # nanoGPT.py
-from multiprocessing import context
-from test import context_window, head_size
 import torch
 from torch import nn
 
@@ -8,13 +6,23 @@ channel = 1024
 context_window = 512
 dropout = 0.2
 head_size = 64
+head_count = 8
 ffn_dimension = 2048
 
 class MultiHeadAttention(nn.Module):
-    pass
+    def __init__ (self, channel:int, context_window:int, head_size:int, head_count:int, dropout:float=0):
+        self.heads = nn.ModuleList([nn.Head for _ in range(head_count)])
+        self.project = nn.Linear(head_size * head_count, channel)
+        self.dropout = nn.Dropout(dropout)
+    def forward(self, X):
+        out = torch.cat([head(X) for head in self.heads], dim=-1)
+        out = self.dropout(self.project(out))
+        return out
+    
+
 
 class FeedForward(nn.Module):
-    def __init__(self) -> None:
+    def __init__(self, channel:int, ffn_dimension:int, dropout:float=0) -> None:
         super().__init__()
         self.net = nn.Sequential([
             nn.Linear(channel, ffn_dimension),
@@ -25,10 +33,11 @@ class FeedForward(nn.Module):
     
     def forward(self, X):
         return self.net(X)
+    
         
 
 class Head(nn.Module):
-    def __init__(self):
+    def __init__(self, channel:int, head_size:int, context_window:int, dropout:float=0):
         super().__init__()
         self.head_size = head_size
         self.query = nn.Linear(channel, head_size, bias=False)
@@ -53,4 +62,5 @@ class Head(nn.Module):
         H = A @ V
         
         return H
+    
     
