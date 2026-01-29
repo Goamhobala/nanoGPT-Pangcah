@@ -1,4 +1,6 @@
 # components.py
+class Transformer
+
 class Block(nn.Module):
     def __init__(self, channel:int, context_window:int, head_size:int, head_count:int, ffn_dimension:int, dropout:float=0):
         super().__init__()
