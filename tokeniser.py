@@ -10,5 +10,5 @@ with open("pangcah_corpus.txt", "w") as f:
     f.write(pangcah_corpus)
 
 spm.SentencePieceTrainer.train(input='pangcah_corpus.txt', model_prefix='pangcah_tokeniser', vocab_size=Config.vocab_size, character_coverage=Config.character_coverage)
-print("Tokenizer saved as pangcah_tokenizer.model")
+print("Tokenizer saved as pangcah_tokeniser.model")
 

@@ -1,8 +1,9 @@
 from dataclasses import dataclass
+import torch
 
 @dataclass
 class Config:
-    channel: int = 10246
+    channel: int = 1024
     batch: int = 16
     context_window: int = 512
     dropout: float = 0.2
@@ -14,3 +15,5 @@ class Config:
     character_coverage: float = 1.0
     adam_lr: float = 1e-3
     max_steps: int = 1000
+    device: str = 'cuda' if torch.cuda.is_available() else 'cpu'
+    eval_iter:int = 200
