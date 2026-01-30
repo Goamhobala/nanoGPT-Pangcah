@@ -37,7 +37,7 @@ def get_batch(split):
     return sequences, predicted_sequences
 
 @torch.no_grad()
-def estimate_loss():
+def estimate_loss(model):
     model.eval()
     out = {}
     for split in ["train", "valid"]:
@@ -47,26 +47,34 @@ def estimate_loss():
             logits, loss = model(current, next)
             losses[iter] = loss.item()
         out[split] = losses.mean()
+    model.train()
     return out
     
     
-model = NanoGPT()
-model.to(Config.device)
-
 def train():
+    model = NanoGPT()
+    model.to(Config.device)
+
     optimiser = torch.optim.AdamW(model.parameters(), lr=Config.adam_lr)
 
     for i in range(Config.max_steps):
         current, next = get_batch("train")
 
         if i % 100 == 0:
-            losses = estimate_loss()
+            losses = estimate_loss(model)
             print(f"step {i}: train loss {losses['train']:.4f}, val loss {losses['valid']:.4f}")
-            model.train()
-        
+
         logit, loss = model(current, next)
         optimiser.zero_grad(set_to_none=True)
         loss.backward()
         optimiser.step()
-    
-    
+
+    torch.save({
+        'model_state_dict': model.state_dict(),
+        'optimizer_state_dict': optimiser.state_dict(),
+    }, 'nanogpt_model.pt')
+    print("Model saved to nanogpt_model.pt")
+
+
+if __name__ == "__main__":
+    train()
