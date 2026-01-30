@@ -22,9 +22,19 @@ def get_batch(data):
     return sequence, predicted
 
 @torch.no_grad()
-def estimate_loss():
+def estimate_loss(train, valid):
+    model.eval()
+    out = {}
+    for split in [train, valid]:
+        losses = torch.zeros(Config.eval_iter)
+        for iter in Config.eval_iter:
+            current, next = get_batch(split)
+            logits, loss = model(current, next)
+            losses[iter] = loss.item()
+        out[split] = losses.mean()
+    return out
     
-
+    
 def train():
     model = NanoGPT()
     spm.load_model(model_file='tokenizer.model')
